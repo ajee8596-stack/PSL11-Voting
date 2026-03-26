@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSL 11 - AJ STUDIO</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --neon-red: #ff0000; --neon-green: #ccff00; }
+        * { box-sizing: border-box; font-family: 'Orbitron', sans-serif; margin: 0; padding: 0; text-transform: uppercase; }
+        body { background: #000; color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; background: radial-gradient(circle, #1a0000 0%, #000 100%); }
+        .container { width: 100%; max-width: 420px; }
+        .hidden { display: none; }
+        .card { background: rgba(15, 15, 15, 0.95); padding: 35px 25px; border-radius: 25px; text-align: center; border: 2px solid var(--neon-red); box-shadow: 0 0 25px rgba(255, 0, 0, 0.4); }
+        .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+        .team-btn { background: #111; color: #777; border: 1px solid #333; padding: 15px; border-radius: 12px; cursor: pointer; font-size: 10px; font-weight: bold; transition: 0.3s; }
+        .team-btn.active { background: var(--neon-red); color: white; border-color: #fff; box-shadow: 0 0 15px var(--neon-red); }
+        input { width: 100%; padding: 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; color: var(--neon-green); margin-bottom: 15px; outline: none; text-align: center; }
+        .btn { width: 100%; padding: 18px; border: none; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 900; background: var(--neon-green); color: #000; box-shadow: 0 0 20px rgba(204, 255, 0, 0.3); }
+        .team-img { width: 180px; height: 180px; object-fit: contain; margin-bottom: 20px; filter: drop-shadow(0 0 15px var(--neon-green)); }
+        .footer { margin-top: 30px; font-size: 10px; color: #444; letter-spacing: 3px; }
+        .footer b { color: #fff; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div id="screen-teams" class="container">
+        <div class="card">
+            <h1>PSL 11 VOTING</h1>
+            <div class="team-grid" id="tg"></div>
+            <button id="next-btn" class="btn" onclick="showInputScreen()" disabled>CONTINUE</button>
+        </div>
+    </div>
+
+    <div id="screen-input" class="container hidden">
+        <div class="card">
+            <h1>JOIN THE FAMILY</h1>
+            <p id="selTeamDisplay" style="color: var(--neon-red); margin-bottom: 20px; font-weight: bold;"></p>
+            <input type="text" id="vName" placeholder="ENTER YOUR NAME">
+            <input type="number" id="vPhone" placeholder="MOBILE NUMBER">
+            <button class="btn" id="finalBtn" onclick="submitVote()">CONFIRM VOTE</button>
+        </div>
+    </div>
+
+    <div id="screen-thanks" class="container hidden">
+        <div class="card" style="border-color: var(--neon-green);">
+            <img id="dynamicTeamPic" src="" class="team-img" alt="Team Logo">
+            <h2 id="thanksMsg" style="color: var(--neon-green); font-size: 16px; line-height: 1.5;"></h2>
+            <p style="margin-top: 15px; font-size: 10px; color: #555;">THANKS FOR VOTING!</p>
+        </div>
+    </div>
+
+    <div class="footer">DEVELOPED BY <b>AJ STUDIO</b></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHD8YhzkgOEfsVAF3Hlo2snJr28DUbkfI",
+            authDomain: "psl-11-voting.firebaseapp.com",
+            databaseURL: "https://psl-11-voting-default-rtdb.firebaseio.com",
+            projectId: "psl-11-voting",
+            storageBucket: "psl-11-voting.firebasestorage.app",
+            messagingSenderId: "35522495479",
+            appId: "1:35522495479:web:78aa059ce8123c8f4155f2"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        let selectedName = "";
+        let selectedFile = "";
+
+        // Aapke folder ke mutabiq mapping
+        const teams = [
+            { name: "Hyderabad Kingsmen", file: "hyderabad_kingsmen" },
+            { name: "Islamabad United", file: "islamabad_united" },
+            { name: "Karachi Kings", file: "karachi_kings" },
+            { name: "Lahore Qalandars", file: "lahore_qalandars" },
+            { name: "Multan Sultans", file: "multan_sultans" },
+            { name: "Peshawar Zalmi", file: "peshawar_zalmi" },
+            { name: "Quetta Gladiators", file: "quetta_gladiators" },
+            { name: "Rawalpindiz", file: "rawalpindiz" }
+        ];
+
+        window.onload = () => {
+            const grid = document.getElementById('tg');
+            teams.forEach(t => {
+                let b = document.createElement('button');
+                b.className = 'team-btn';
+                b.innerText = t.name;
+                b.onclick = () => {
+                    document.querySelectorAll('.team-btn').forEach(x => x.classList.remove('active'));
+                    b.classList.add('active');
+                    selectedName = t.name;
+                    selectedFile = t.file;
+                    document.getElementById('next-btn').disabled = false;
+                };
+                grid.appendChild(b);
+            });
+        };
+
+        function showInputScreen() {
+            document.getElementById('screen-teams').classList.add('hidden');
+            document.getElementById('screen-input').classList.remove('hidden');
+            document.getElementById('selTeamDisplay').innerText = "VOTING FOR: " + selectedName;
+        }
+
+        function submitVote() {
+            const n = document.getElementById('vName').value;
+            const p = document.getElementById('vPhone').value;
+            if(!n || !p) return alert("Bhai, Details enter karein!");
+
+            const btn = document.getElementById('finalBtn');
+            btn.disabled = true; btn.innerText = "PROCESSING...";
+
+            db.ref('voters/' + p).once('value').then(snap => {
+                if(snap.exists()) {
+                    alert("Oye! Yeh number pehle hi vote kar chuka hai.");
+                    location.reload();
+                } else {
+                    db.ref('voters/' + p).set({ name: n, team: selectedName, time: Date.now() }).then(() => {
+                        db.ref('rankings/' + selectedName).transaction(c => (c || 0) + 1);
+                        
+                        document.getElementById('screen-input').classList.add('hidden');
+                        document.getElementById('screen-thanks').classList.remove('hidden');
+                        
+                        // Dynamic image mapping based on your file list
+                        document.getElementById('dynamicTeamPic').src = selectedFile + ".png"; 
+                        document.getElementById('thanksMsg').innerHTML = "WELCOME TO THE<br>" + selectedName.toUpperCase() + "<br>FAMILY";
+
+                        setTimeout(() => { location.reload(); }, 6000);
+                    });
+                }
+            }).catch(e => {
+                alert("Error: " + e.message);
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
